@@ -1,22 +1,100 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Face Liveness Demo</title>
-<style>body{font-family:sans-serif;text-align:center}video{width:480px;border-radius:8px}
-#r{font-size:2rem;margin:1rem}.real{color:green}.attack{color:crimson}</style></head>
-<body><h1>Face Liveness</h1><video id="v" autoplay playsinline muted></video>
-<div id="r">...</div><div id="m"></div><canvas id="c" hidden></canvas>
-<script>
-const v=document.getElementById('v'),c=document.getElementById('c'),r=document.getElementById('r'),m=document.getElementById('m');
-const sid=crypto.randomUUID();
-navigator.mediaDevices.getUserMedia({video:true}).then(s=>{v.srcObject=s;loop()});
-async function loop(){
-  if(v.videoWidth){
-    c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
-    const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.9));
-    const f=new FormData();f.append('frame',blob,'f.jpg');f.append('session_id',sid);
-    try{const j=await (await fetch('/liveness',{method:'POST',body:f})).json();
-      r.textContent=j.label.toUpperCase();r.className=j.label;
-      m.textContent=`score ${j.score} · ${j.latency_ms} ms`;}catch(e){r.textContent='error'}
-  }
-  setTimeout(loop,300);
-}
-</script></body></html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Face Liveness Demo</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin: 0 16px; }
+    video { width: 100%; max-width: 480px; border-radius: 8px; background: #222; }
+    #title { font-size: 2rem; margin: 1rem 0 0.25rem; }
+    #detail { font-size: 1.1rem; min-height: 1.5em; }
+    #meta { color: #777; font-size: 0.85rem; min-height: 1.2em; margin-top: 0.25rem; }
+    .real { color: green; }
+    .attack { color: crimson; }
+    .info { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>Face Liveness</h1>
+  <video id="video" autoplay playsinline muted></video>
+  <div id="title" class="info">Iniciando cámara…</div>
+  <div id="detail"></div>
+  <div id="meta"></div>
+  <canvas id="canvas" hidden></canvas>
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const titleEl = document.getElementById("title");
+    const detailEl = document.getElementById("detail");
+    const metaEl = document.getElementById("meta");
+    const sessionId = crypto.randomUUID();
+
+    // Textos que ve la persona frente a la cámara: nunca códigos ni errores técnicos.
+    const MESSAGES = {
+      real: { title: "✔ Persona real", detail: "", cls: "real" },
+      attack: { title: "✖ Posible suplantación", detail: "Se detectó una foto o pantalla.", cls: "attack" },
+      no_face: { title: "No vemos tu cara", detail: "Acercate y mirá a la cámara.", cls: "info" },
+      offline: { title: "No pudimos conectar", detail: "Revisá que el servidor esté corriendo. Reintentando…", cls: "info" },
+      server_error: { title: "No pudimos analizar la imagen", detail: "Reintentando…", cls: "info" },
+      camera_denied: { title: "Necesitamos acceso a la cámara", detail: "Habilitala en el navegador y recargá la página.", cls: "info" },
+      camera_missing: { title: "No encontramos una cámara", detail: "Conectá una cámara y recargá la página.", cls: "info" },
+    };
+
+    function show(key, meta = "") {
+      const m = MESSAGES[key];
+      titleEl.textContent = m.title;
+      titleEl.className = m.cls;
+      detailEl.textContent = m.detail;
+      metaEl.textContent = meta;
+    }
+
+    async function analyzeFrame() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      const form = new FormData();
+      form.append("frame", blob, "frame.jpg");
+      form.append("session_id", sessionId);
+
+      let response;
+      try {
+        response = await fetch("/liveness", { method: "POST", body: form });
+      } catch {
+        show("offline");
+        return false;
+      }
+      if (!response.ok) {
+        // El detalle técnico va a la consola, para el equipo; en pantalla, un mensaje claro.
+        console.warn("POST /liveness respondió", response.status, await response.text());
+        show("server_error");
+        return false;
+      }
+      const result = await response.json();
+      // El score y la latencia quedan visibles: es una demo para el equipo.
+      const meta = result.label === "no_face" ? "" : `score ${result.score} · ${result.latency_ms} ms`;
+      show(MESSAGES[result.label] ? result.label : "server_error", meta);
+      return true;
+    }
+
+    async function loop() {
+      let ok = true;
+      if (video.videoWidth) ok = await analyzeFrame();
+      // Si algo falló, se espera más antes de reintentar.
+      setTimeout(loop, ok ? 300 : 1500);
+    }
+
+    navigator.mediaDevices
+      .getUserMedia({ video: true })
+      .then((stream) => {
+        video.srcObject = stream;
+        loop();
+      })
+      .catch((err) => {
+        console.warn("getUserMedia falló:", err);
+        show(err.name === "NotFoundError" || err.name === "OverconstrainedError" ? "camera_missing" : "camera_denied");
+      });
+  </script>
+</body>
+</html>
