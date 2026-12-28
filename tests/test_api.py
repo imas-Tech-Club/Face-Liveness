@@ -1,6 +1,6 @@
 import numpy as np
 
-from app.liveness import crop_scaled, INPUT_SIZE
+from app.liveness import INPUT_SIZE, crop_scaled
 
 
 def test_crop_scaled_shape_and_bounds():

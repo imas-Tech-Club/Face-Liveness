@@ -3,6 +3,7 @@
 Modelos: Silent-Face-Anti-Spoofing (MiniFASNetV2 escala 2.7 y MiniFASNetV1SE escala 4.0),
 exportados a ONNX. Entrada 80x80 BGR en rango 0-255, salida de 3 clases (índice 1 = real).
 """
+
 from __future__ import annotations
 
 import os
@@ -16,7 +17,8 @@ import onnxruntime as ort
 MODELS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models")
 # (archivo, escala del recorte)
 MODEL_SPECS = [("MiniFASNetV2.onnx", 2.7)]
-# Divisor de píxeles: 1.0 (rango 0-255, como el repo original) o 255.0 (según README de HF). Se valida abajo.
+# Divisor de píxeles: 1.0 (rango 0-255, como el repo original) o 255.0 (según README de HF).
+# Se valida abajo.
 PIXEL_DIV = float(os.getenv("LIVENESS_PIXEL_DIV", "1.0"))
 INPUT_SIZE = 80
 YUNET_FILE = "face_detection_yunet_2023mar.onnx"
@@ -36,7 +38,7 @@ def _softmax(x: np.ndarray) -> np.ndarray:
 
 
 def crop_scaled(img: np.ndarray, box: tuple[int, int, int, int], scale: float) -> np.ndarray:
-    """Recorta alrededor del bbox ampliado `scale` veces (limitado a la imagen) y reescala a 80x80."""
+    """Recorta alrededor del bbox ampliado `scale` veces (limitado a la imagen), a 80x80."""
     h, w = img.shape[:2]
     x, y, bw, bh = box
     scale = min((h - 1) / bh, (w - 1) / bw, scale)
@@ -46,7 +48,7 @@ def crop_scaled(img: np.ndarray, box: tuple[int, int, int, int], scale: float) -
     y1 = max(0, cy - nh / 2)
     x2 = min(w - 1, cx + nw / 2)
     y2 = min(h - 1, cy + nh / 2)
-    crop = img[int(y1): int(y2) + 1, int(x1): int(x2) + 1]
+    crop = img[int(y1) : int(y2) + 1, int(x1) : int(x2) + 1]
     return cv2.resize(crop, (INPUT_SIZE, INPUT_SIZE))
 
 
@@ -70,7 +72,9 @@ class LivenessEngine:
                 raise FileNotFoundError(
                     f"Falta {path}. Corré `python scripts/download_models.py` (ver README)."
                 )
-            self.models.append((ort.InferenceSession(path, providers=["CPUExecutionProvider"]), scale))
+            self.models.append(
+                (ort.InferenceSession(path, providers=["CPUExecutionProvider"]), scale)
+            )
 
     def detect_face(self, img: np.ndarray):
         if self.yunet is not None:
