@@ -3,6 +3,7 @@
 - MiniFASNetV2: exportación de minivision-ai/Silent-Face-Anti-Spoofing (HF: garciafido).
 - YuNet: detector de rostros de OpenCV Zoo.
 """
+
 import os
 import urllib.request
 

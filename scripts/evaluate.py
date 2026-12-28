@@ -6,6 +6,7 @@ Estructura esperada de data/:
   data/screen/*.jpg     (foto/video en celular o monitor)
 Uso: python scripts/evaluate.py [--threshold 0.5]
 """
+
 import argparse
 import glob
 import os
@@ -41,11 +42,11 @@ def run(folder):
 real = run("real")
 if real:
     # BPCER: reales rechazados (attack o sin rostro)
-    print(f"BPCER (real): {sum(l != 'real' for l in real) / len(real):.1%}  n={len(real)}")
+    print(f"BPCER (real): {sum(label != 'real' for label in real) / len(real):.1%}  n={len(real)}")
 for atk in ("print", "screen"):
     r = run(atk)
     if r:
         # APCER: ataques aceptados como reales
-        print(f"APCER ({atk}): {sum(l == 'real' for l in r) / len(r):.1%}  n={len(r)}")
+        print(f"APCER ({atk}): {sum(label == 'real' for label in r) / len(r):.1%}  n={len(r)}")
 if lat:
     print(f"Latencia: media {np.mean(lat):.0f} ms, p95 {np.percentile(lat, 95):.0f} ms")

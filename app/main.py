@@ -1,10 +1,10 @@
+import os
 from collections import deque
 
 import cv2
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
-import os
 
 from app.liveness import LivenessEngine
 
@@ -48,4 +48,8 @@ async def liveness(frame: UploadFile = File(...), session_id: str | None = Form(
     return {"score": round(score, 4), "label": label, "latency_ms": round(r.latency_ms, 1)}
 
 
-app.mount("/", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "..", "demo"), html=True), name="demo")
+app.mount(
+    "/",
+    StaticFiles(directory=os.path.join(os.path.dirname(__file__), "..", "demo"), html=True),
+    name="demo",
+)
