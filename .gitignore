@@ -1,3 +1,9 @@
+models/*.onnx
+data/*
+!data/.gitkeep
+__pycache__/
+.venv/
+.pdf
 # --- Python ---
 __pycache__/
 *.py[cod]
