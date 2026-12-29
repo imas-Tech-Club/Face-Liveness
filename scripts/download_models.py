@@ -1,12 +1,17 @@
-"""Descarga los modelos ONNX a models/ (Apache-2.0) y verifica su integridad.
+"""Descarga los modelos ONNX a models/ y verifica su integridad.
 
-- MiniFASNetV2: exportación de minivision-ai/Silent-Face-Anti-Spoofing (HF: garciafido).
-- YuNet: detector de rostros de OpenCV Zoo.
+- MiniFASNetV2 (Apache-2.0): de minivision-ai/Silent-Face-Anti-Spoofing (HF: garciafido).
+- YuNet (MIT): detector de rostros de OpenCV Zoo.
+- anti-spoof-mn3 (MIT): MobileNetV3 de kprokofi, desde el catálogo de OpenVINO.
+- Netra-FAS FLIP_v2 (sin licencia declarada, 345 MB): solo con --all y para pruebas internas.
+
+Uso: python scripts/download_models.py [--all]
 
 Cada archivo se compara contra su SHA-256 esperado. Si no coincide, se borra y el script termina con
 error: un modelo distinto al esperado puede dar resultados sin sentido sin que nada lo avise.
 """
 
+import argparse
 import hashlib
 import os
 import sys
@@ -25,6 +30,20 @@ MODELS = {
         # Fija ese archivo, no prueba que sea el original.
         "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
     ),
+    "anti-spoof-mn3.onnx": (
+        "https://storage.openvinotoolkit.org/repositories/open_model_zoo/public/2022.1/anti-spoof-mn3/anti-spoof-mn3.onnx",
+        # OpenVINO publica el SHA-384; este SHA-256 se calculó sobre un archivo que lo cumple.
+        "c4c99af04603b62d7e44f6f4daeb33e0daeccc696008c0b1d62f6f5cebbb3262",
+    ),
+}
+
+# Pesados o con condiciones de uso: se bajan solo si se piden con --all.
+OPTIONAL_MODELS = {
+    "netra-flip-v2.onnx": (
+        "https://huggingface.co/Netra-Lab/Netra-FAS/resolve/368f1ba088fa1797c5276f1ee6a5e0b1e3d45ed2/FLIP_v2/model.onnx",
+        # Publicado en FLIP_v2/model.json del mismo repo.
+        "6edbd64227c8a9c1a3ad232af23a5851f98debc9f38e1f2a5bc5ba33f06397a2",
+    ),
 }
 
 
@@ -37,10 +56,13 @@ def sha256(path: str) -> str:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description="Descarga y verifica los modelos.")
+    ap.add_argument("--all", action="store_true", help="incluye Netra-FAS FLIP_v2 (345 MB)")
+    models = MODELS | OPTIONAL_MODELS if ap.parse_args().all else MODELS
     dest = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models")
     os.makedirs(dest, exist_ok=True)
     failed = []
-    for name, (url, expected) in MODELS.items():
+    for name, (url, expected) in models.items():
         path = os.path.join(dest, name)
         if os.path.exists(path):
             print("Ya existe", name)

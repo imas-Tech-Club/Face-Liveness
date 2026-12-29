@@ -70,6 +70,32 @@ En PowerShell, usar `curl.exe` en lugar de `curl`. La respuesta tiene esta forma
 `label` puede ser `real`, `attack` o `no_face`. Si se manda además un campo `session_id`, el score es el promedio de
 los últimos cuadros de esa sesión.
 
+### Cambiar de modelo
+
+El modelo se elige con la variable de entorno `LIVENESS_MODEL`:
+
+| Valor | Modelo | Descarga |
+|---|---|---|
+| `minifasnet_v2` (por defecto) | MiniFASNetV2 | Incluida |
+| `anti_spoof_mn3` | anti-spoof-mn3 | Incluida, 12 MB |
+| `netra_flip_v2` | Netra-FAS FLIP_v2 | Aparte, 345 MB: `scripts/download_models.py --all` |
+
+En PowerShell:
+
+```powershell
+$env:LIVENESS_MODEL = "anti_spoof_mn3"
+.venv\Scripts\python -m uvicorn app.main:app
+```
+
+En Linux:
+
+```bash
+LIVENESS_MODEL=anti_spoof_mn3 .venv/bin/python -m uvicorn app.main:app
+```
+
+Netra-FAS no declara licencia: se usa solo para pruebas internas. La comparación entre los tres está en
+[docs/relevamiento-modelos.md](docs/relevamiento-modelos.md).
+
 ### Tests y lint
 
 En Linux, reemplazar `.venv\Scripts\python` por `.venv/bin/python`.
