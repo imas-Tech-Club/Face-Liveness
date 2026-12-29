@@ -33,9 +33,9 @@
     // Textos que ve la persona frente a la cámara: nunca códigos ni errores técnicos.
     const MESSAGES = {
       real: { title: "✔ Persona real", detail: "", cls: "real" },
-      attack: { title: "✖ Posible suplantación", detail: "Se detectó una foto o pantalla.", cls: "attack" },
+      attack: { title: "✖ Posible suplantación", detail: "No pudimos confirmar que seas una persona real. Mirá a la cámara y probá con más luz.", cls: "attack" },
       no_face: { title: "No vemos tu cara", detail: "Acercate y mirá a la cámara.", cls: "info" },
-      offline: { title: "No pudimos conectar", detail: "Revisá que el servidor esté corriendo. Reintentando…", cls: "info" },
+      offline: { title: "No pudimos conectar", detail: "Esperá unos segundos, estamos reintentando.", cls: "info" },
       server_error: { title: "No pudimos analizar la imagen", detail: "Reintentando…", cls: "info" },
       camera_denied: { title: "Necesitamos acceso a la cámara", detail: "Habilitala en el navegador y recargá la página.", cls: "info" },
       camera_missing: { title: "No encontramos una cámara", detail: "Conectá una cámara y recargá la página.", cls: "info" },
